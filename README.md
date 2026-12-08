@@ -121,14 +121,14 @@ Expected output:
 
 Use two terminals.
 
-**Terminal 1 – backend API** (http://localhost:5000)
+**Terminal 1 – backend API** (http://localhost:5050)
 
 ```bash
 cd server
 npm start
 ```
 
-Check it: open http://localhost:5000/api/health → `{"status":"ok","database":"connected"}`
+Check it: open http://localhost:5050/api/health → `{"status":"ok","database":"connected"}`
 
 **Terminal 2 – React frontend** (http://localhost:5173)
 
@@ -146,8 +146,10 @@ Open **http://localhost:5173** in the browser.
 
 | Variable       | Default                                                  |
 |----------------|----------------------------------------------------------|
-| `PORT`         | `5000`                                                   |
+| `PORT`         | `5050`                                                   |
 | `DATABASE_URL` | `postgres://onyxview:onyxview@localhost:5432/onyxview`   |
+
+> **macOS note:** port 5000 is used by AirPlay Receiver (it answers with HTTP 403), which is why the API uses port 5050.
 
 If the backend runs on another port, start the frontend with
 `VITE_API_PROXY=http://localhost:<port> npm run dev`.
@@ -156,7 +158,7 @@ If the backend runs on another port, start the frontend with
 
 ## 6. API reference
 
-Base URL: `http://localhost:5000/api`
+Base URL: `http://localhost:5050/api`
 
 | Method | Endpoint                            | Purpose                                             |
 |--------|-------------------------------------|-----------------------------------------------------|
@@ -199,8 +201,8 @@ Other errors: `404` unknown product, `400` invalid JSON, `500` server/database e
 Try it with curl:
 
 ```bash
-curl http://localhost:5000/api/furniture
-curl -X PUT http://localhost:5000/api/furniture/1/configuration \
+curl http://localhost:5050/api/furniture
+curl -X PUT http://localhost:5050/api/furniture/1/configuration \
      -H "Content-Type: application/json" \
      -d '{"length":2000,"width":850,"height":900,"textureId":5}'
 ```
@@ -215,7 +217,7 @@ curl -X PUT http://localhost:5000/api/furniture/1/configuration \
  │  App / ConfigEditor  │ ◀─────────────── │  routes → validation │ ◀───────────── │  3 tables    │
  │  api.js (fetch)      │                  │  → db.js (pool)      │                │              │
  └──────────────────────┘                  └──────────────────────┘                └──────────────┘
-      localhost:5173        /api proxied        localhost:5000                         port 5432
+      localhost:5173        /api proxied        localhost:5050                         port 5432
 ```
 
 ### Database design
@@ -246,7 +248,7 @@ pattern                  │    description                       width_mm
 Three layers, each in its own folder: the React frontend (`client/`), the Express API (`server/`) and the PostgreSQL database (schema in `server/db/`). In React, `App.jsx` owns the shared state (products, textures, selected product); `FurnitureList` shows the products; `ConfigEditor` holds the form being edited; `FurniturePreview` draws the product. All network code is in one file, `api.js`. On the server, `app.js` wires middleware and routes, `routes/` holds the endpoints, `validation.js` holds the input rules and `db.js` holds the single database connection pool.
 
 **2. How the React frontend communicates with the backend**
-Through a REST API with JSON. `api.js` uses `fetch` to call `/api/...`. In development, Vite's proxy (`vite.config.js`) forwards `/api` requests from port 5173 to the Express server on port 5000, so the React code doesn't hard-code a server address (it can be set with `VITE_API_URL` for a deployed backend; the server also enables CORS). On page load `App` calls `GET /api/furniture` and `GET /api/textures` in parallel inside a `useEffect`. Saving uses `PUT /api/furniture/:id/configuration`. If the server answers with an error, `api.js` throws an `Error` carrying the server's message and per-field `details`, which the form shows next to the right input.
+Through a REST API with JSON. `api.js` uses `fetch` to call `/api/...`. In development, Vite's proxy (`vite.config.js`) forwards `/api` requests from port 5173 to the Express server on port 5050, so the React code doesn't hard-code a server address (it can be set with `VITE_API_URL` for a deployed backend; the server also enables CORS). On page load `App` calls `GET /api/furniture` and `GET /api/textures` in parallel inside a `useEffect`. Saving uses `PUT /api/furniture/:id/configuration`. If the server answers with an error, `api.js` throws an `Error` carrying the server's message and per-field `details`, which the form shows next to the right input.
 
 **3. How the backend receives and processes the data**
 `express.json()` turns the request body into `req.body`. The `PUT` route in `routes/furniture.js` then: (a) checks the id is a number and the product exists (404 if not); (b) runs `validateConfiguration`, which checks length/width/height are whole numbers inside that product's min/max range and that a texture id was given (400 with details if not); (c) checks the texture exists; (d) writes to the database; (e) reads the row back and returns it. Any unexpected error goes to the central error handler in `app.js`, which logs it and returns a generic 500 so database details never leak to the browser.
