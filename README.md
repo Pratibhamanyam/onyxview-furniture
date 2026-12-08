@@ -67,7 +67,7 @@ onyxview-furniture/
 
 ## 3. Prerequisites
 
-- **Node.js 18 or newer** (tested on Node 22) and npm
+- **Node.js 20.19+ or 22.12+** (required by Vite; tested on Node 22) and npm
 - **PostgreSQL 13 or newer**, either installed locally or through Docker
 
 ---
