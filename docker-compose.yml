@@ -1,0 +1,17 @@
+# Optional: starts a local PostgreSQL database for the app.
+# Usage: docker compose up -d
+services:
+  db:
+    image: postgres:16
+    container_name: onyxview-db
+    environment:
+      POSTGRES_USER: onyxview
+      POSTGRES_PASSWORD: onyxview
+      POSTGRES_DB: onyxview
+    ports:
+      - "5432:5432"
+    volumes:
+      - onyxview-data:/var/lib/postgresql/data
+
+volumes:
+  onyxview-data:
